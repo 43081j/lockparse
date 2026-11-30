@@ -86,4 +86,20 @@ describe('bun parser', () => {
       'picomatch'
     ]);
   });
+
+  test('collects workspaces separately from packages', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'bun-monorepo.lock'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'bun');
+    const [pkgA, pkgB] = parsed.workspaces;
+    expect(parsed.workspaces.map((w) => w.name)).toEqual(['pkg-a', 'pkg-b']);
+    expect(pkgA.dependencies.map((d) => d.name)).toEqual(['pkg-b']);
+    expect(pkgA.dependencies[0]).toBe(pkgB);
+    expect(pkgB.dependencies.map((d) => d.name)).toEqual([]);
+    expect(parsed.packages.filter((p) => p.name.startsWith('pkg-'))).toEqual(
+      []
+    );
+  });
 });

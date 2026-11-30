@@ -13,11 +13,12 @@ export async function parseYarn(
 ): Promise<ParsedLockFile> {
   const isV1 = input.includes('yarn lockfile v1');
   const packageMap: Record<string, ParsedDependency> = {};
+  const workspaceSet = new Set<ParsedDependency>();
 
   if (isV1) {
     processYarnV1(input, packageMap);
   } else {
-    processYarn(input, packageMap);
+    processYarn(input, packageMap, workspaceSet);
   }
 
   const root: ParsedDependency = {
@@ -34,10 +35,16 @@ export async function parseYarn(
     processRootDependencies(packageJson, root, packageMap);
   }
 
+  const packages = Object.values(packageMap).filter(
+    (pkg) => !workspaceSet.has(pkg)
+  );
+  const workspaces = [...workspaceSet];
+
   return {
     type: 'yarn',
-    packages: Object.values(packageMap),
-    root
+    packages,
+    root,
+    workspaces
   };
 }
 
@@ -147,14 +154,24 @@ function processYarnV1(
 
 function processYarn(
   input: string,
-  packageMap: Record<string, ParsedDependency>
+  packageMap: Record<string, ParsedDependency>,
+  workspaceSet: Set<ParsedDependency>
 ): void {
   const pairReader = createYamlPairReader(input);
   const optionalDependencies: Array<[string, string]> = [];
 
   for (const pair of pairReader) {
-    if (pair.path.length == 0 && !pair.value && pair.key.includes('@npm:')) {
+    const isWorkspace = pair.key.includes('@workspace:');
+    if (
+      pair.path.length == 0 &&
+      !pair.value &&
+      (isWorkspace || pair.key.includes('@npm:'))
+    ) {
       const pkgKeys = pair.key.split(', ');
+      // the root workspace is represented by `root` instead
+      if (pkgKeys.some((pkgKey) => pkgKey.endsWith('@workspace:.'))) {
+        continue;
+      }
       let pkg: ParsedDependency | undefined;
       for (const pkgKey of pkgKeys) {
         if (packageMap[pkgKey]) {
@@ -168,6 +185,9 @@ function processYarn(
       packageMap[pair.key] = pkg;
       for (const pkgKey of pkgKeys) {
         packageMap[pkgKey] = pkg;
+      }
+      if (isWorkspace) {
+        workspaceSet.add(pkg);
       }
     } else if (pair.path.length === 1 && pair.key === 'version' && pair.value) {
       const [pkgKey] = pair.path;
