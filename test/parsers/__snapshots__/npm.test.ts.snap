@@ -12,6 +12,7 @@ exports[`npm parser > parse simple npm lock file 1`] = `
     "version": "1.0.0",
   },
   "type": "npm",
+  "workspaces": [],
 }
 `;
 
@@ -704,6 +705,7 @@ exports[`npm parser > parses a complex npm lock file 1`] = `
     "version": "1.0.0",
   },
   "type": "npm",
+  "workspaces": [],
 }
 `;
 
@@ -719,5 +721,6 @@ exports[`npm parser > skips package links 1`] = `
     "version": "1.0.0",
   },
   "type": "npm",
+  "workspaces": [],
 }
 `;

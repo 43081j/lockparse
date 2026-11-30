@@ -12,7 +12,8 @@ interface BunDependencyInfo {
 }
 
 interface BunLockFileWorkspace extends BunDependencyInfo {
-  name: string;
+  name?: string;
+  version?: string;
 }
 
 type BunLockFilePackage = [
@@ -44,31 +45,37 @@ export async function parseBun(input: string): Promise<ParsedLockFile> {
     return Promise.reject(new Error('Invalid JSON format'));
   }
 
-  const rootPackage = lockFile.workspaces?.[''];
+  const workspaceInfo = lockFile.workspaces;
 
-  if (!rootPackage) {
+  if (!workspaceInfo?.['']) {
     throw new Error('Invalid bun lock file: missing root package');
   }
 
-  const {packages, root} = processPackages(rootPackage, lockFile.packages);
+  const {packages, root, workspaces} = processPackages(
+    workspaceInfo,
+    lockFile.packages
+  );
 
   const parsed: ParsedLockFile = {
     type: 'bun',
     packages,
-    root
+    root,
+    workspaces
   };
 
   return parsed;
 }
 
 function processPackages(
-  rootPackage: BunLockFileWorkspace,
+  workspaceInfo: Record<string, BunLockFileWorkspace>,
   input: Record<string, BunLockFilePackageEntry>
 ): {
   root: ParsedDependency;
   packages: ParsedDependency[];
+  workspaces: ParsedDependency[];
 } {
   const packageMap: Record<string, ParsedDependency> = {};
+  const workspaceMap: Record<string, ParsedDependency> = {};
   const root: ParsedDependency = {
     name: 'root',
     version: '',
@@ -78,11 +85,35 @@ function processPackages(
     peerDependencies: []
   };
 
+  for (const [workspacePath, workspace] of Object.entries(workspaceInfo)) {
+    if (workspacePath === '') {
+      continue;
+    }
+    workspaceMap[workspacePath] = {
+      name: workspace.name ?? workspacePath,
+      version: workspace.version ?? '',
+      dependencies: [],
+      devDependencies: [],
+      peerDependencies: [],
+      optionalDependencies: []
+    };
+  }
+
+  const workspacePackageKeys = new Set<string>();
+
   for (const [pkgKey, pkgInfo] of Object.entries(input)) {
     const [versionKey] = pkgInfo;
     const versionIndex = versionKey.indexOf('@', 1);
     const version = versionKey.slice(versionIndex + 1);
     const name = versionKey.slice(0, versionIndex);
+    if (version.startsWith('workspace:')) {
+      const workspace = workspaceMap[version.slice('workspace:'.length)];
+      if (workspace) {
+        packageMap[pkgKey] = workspace;
+        workspacePackageKeys.add(pkgKey);
+        continue;
+      }
+    }
     packageMap[pkgKey] = {
       name,
       version,
@@ -105,9 +136,22 @@ function processPackages(
     processDependencies(packageInfo, pkg, packageMap, pkgKey);
   }
 
-  processDependencies(rootPackage, root, packageMap);
+  for (const [workspacePath, workspace] of Object.entries(workspaceMap)) {
+    processDependencies(
+      workspaceInfo[workspacePath],
+      workspace,
+      packageMap,
+      workspace.name
+    );
+  }
 
-  return {packages: Object.values(packageMap), root};
+  processDependencies(workspaceInfo[''], root, packageMap);
+
+  const packages = Object.entries(packageMap)
+    .filter(([pkgKey]) => !workspacePackageKeys.has(pkgKey))
+    .map(([, pkg]) => pkg);
+
+  return {packages, root, workspaces: Object.values(workspaceMap)};
 }
 
 function processDependencies(
