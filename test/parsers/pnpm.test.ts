@@ -65,4 +65,61 @@ packages:
       'picomatch'
     ]);
   });
+
+  test('collects workspaces separately from packages', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'pnpm-lock-monorepo.yaml'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'pnpm');
+    const [pkgA, pkgB] = parsed.workspaces;
+    // pkg-a has no dependents, so only its importer path is known
+    expect(parsed.workspaces.map((w) => w.name)).toEqual([
+      'packages/pkg-a',
+      'pkg-b'
+    ]);
+    expect(pkgA.dependencies.map((d) => d.name)).toEqual([
+      'pkg-b',
+      'tinyglobby'
+    ]);
+    expect(pkgA.dependencies[0]).toBe(pkgB);
+    expect(pkgB.dependencies.map((d) => d.name)).toEqual(['picocolors']);
+    expect(parsed.packages.filter((p) => p.name.includes('pkg-'))).toEqual([]);
+  });
+
+  test('names workspaces from their specifier rather than aliases', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'pnpm-lock-monorepo-alias.yaml'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'pnpm');
+    const [pkgA, pkgB, pkgC] = parsed.workspaces;
+    expect(parsed.workspaces.map((w) => w.name)).toEqual([
+      'packages/pkg-a',
+      'pkg-b',
+      '@scope/pkg-c'
+    ]);
+    expect(parsed.root.dependencies).toEqual([pkgB]);
+    expect(pkgA.dependencies[0]).toBe(pkgC);
+    expect(pkgA.dependencies[1]).toBe(pkgB);
+    expect(parsed.packages).toEqual([]);
+  });
+
+  test('skips injected workspace dependencies', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'pnpm-lock-monorepo-injected.yaml'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'pnpm');
+    const [pkgA, pkgB] = parsed.workspaces;
+    const [localDir] = parsed.packages;
+    expect(parsed.workspaces.map((w) => w.name)).toEqual([
+      'packages/pkg-a',
+      'packages/pkg-b'
+    ]);
+    expect(parsed.packages.map((p) => p.name)).toEqual(['local-dir']);
+    expect(parsed.root.dependencies).toEqual([localDir]);
+    expect(pkgA.dependencies).toEqual([]);
+    expect(pkgB.dependencies[0]).toBe(localDir);
+  });
 });

@@ -44,12 +44,13 @@ export async function parseNpm(input: string): Promise<ParsedLockFile> {
     throw new Error('Invalid npm lock file: missing root package');
   }
 
-  const {packages, root} = processPackages(lockFile.packages);
+  const {packages, root, workspaces} = processPackages(lockFile.packages);
 
   const parsed: ParsedLockFile = {
     type: 'npm',
     packages,
-    root
+    root,
+    workspaces
   };
 
   return parsed;
@@ -61,25 +62,45 @@ function isPackageLink(
   return 'link' in pkg && pkg.link;
 }
 
+function isWorkspaceKey(pkgKey: string): boolean {
+  return (
+    pkgKey !== '' &&
+    !pkgKey.startsWith('node_modules/') &&
+    !pkgKey.includes('/node_modules/')
+  );
+}
+
 function processPackages(
   input: Record<string, NpmLockFilePackage | NpmLockFilePackageLink>
 ): {
   root: ParsedDependency;
   packages: ParsedDependency[];
+  workspaces: ParsedDependency[];
 } {
   const packageMap: Record<string, ParsedDependency> = {};
+  const linkNames: Record<string, string> = {};
+  const linkKeys: Record<string, string[]> = {};
+  const inputEntries = Object.entries(input);
 
-  for (const [pkgKey, pkg] of Object.entries(input)) {
+  for (const [pkgKey, pkg] of inputEntries) {
     if (isPackageLink(pkg)) {
-      // for now at least, skip workspace packages
+      linkNames[pkg.resolved] = pkgKey.slice(
+        pkgKey.lastIndexOf('node_modules/') + 'node_modules/'.length
+      );
+      (linkKeys[pkg.resolved] ??= []).push(pkgKey);
+    }
+  }
+
+  for (const [pkgKey, pkg] of inputEntries) {
+    if (isPackageLink(pkg)) {
       continue;
     }
     const modulesIndex = pkgKey.lastIndexOf('node_modules/');
-    let name = pkg.name;
+    let name = pkg.name ?? linkNames[pkgKey];
     if (!name && modulesIndex !== -1) {
       name = pkgKey.slice(modulesIndex + 'node_modules/'.length);
     }
-    packageMap[pkgKey] = {
+    const parsedPkg: ParsedDependency = {
       name,
       version: pkg.version,
       dependencies: [],
@@ -87,23 +108,37 @@ function processPackages(
       peerDependencies: [],
       optionalDependencies: []
     };
-  }
-
-  for (const [pkgKey, pkg] of Object.entries(input)) {
-    if (isPackageLink(pkg)) {
-      // for now at least, skip workspace packages
-      continue;
+    packageMap[pkgKey] = parsedPkg;
+    const aliases = linkKeys[pkgKey];
+    if (aliases) {
+      for (const linkKey of aliases) {
+        packageMap[linkKey] = parsedPkg;
+      }
     }
-
-    const parsedPkg = packageMap[pkgKey];
-
-    processDependencyMap(pkg, parsedPkg, packageMap, pkgKey);
   }
 
   const root = packageMap[''];
-  delete packageMap[''];
+  const packages: ParsedDependency[] = [];
+  const workspaces: ParsedDependency[] = [];
 
-  return {packages: Object.values(packageMap), root};
+  for (const [pkgKey, pkg] of inputEntries) {
+    if (isPackageLink(pkg)) {
+      continue;
+    }
+
+    processDependencyMap(pkg, packageMap[pkgKey], packageMap, pkgKey);
+
+    if (pkgKey === '') {
+      continue;
+    }
+    if (isWorkspaceKey(pkgKey)) {
+      workspaces.push(packageMap[pkgKey]);
+    } else {
+      packages.push(packageMap[pkgKey]);
+    }
+  }
+
+  return {packages, root, workspaces};
 }
 
 function processDependencyMap(
@@ -133,6 +168,10 @@ function processDependencyMap(
           modulesIndex + 'node_modules/'.length - 1
         );
         possiblePackage = packageMap[`${currentPath}/${depName}`];
+      }
+      // Workspaces exist at the root, so won't have a `node_modules/`.
+      if (!possiblePackage) {
+        possiblePackage = packageMap[`node_modules/${depName}`];
       }
       if (possiblePackage) {
         collection.push(possiblePackage);

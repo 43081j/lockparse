@@ -1,0 +1,25 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+  .:
+    dependencies:
+      b-alias:
+        specifier: workspace:pkg-b@*
+        version: link:packages/pkg-b
+
+  packages/pkg-a:
+    dependencies:
+      c-alias:
+        specifier: workspace:@scope/pkg-c@*
+        version: link:../pkg-c
+      other-b-alias:
+        specifier: workspace:pkg-b@^
+        version: link:../pkg-b
+
+  packages/pkg-b: {}
+
+  packages/pkg-c: {}
