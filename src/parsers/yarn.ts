@@ -79,6 +79,7 @@ function processYarnV1(
   const lineReader = createLineReader(input);
   let currentPackage: ParsedDependency | null = null;
   let currentDepType: DependencyType | null = null;
+  const placeholders: Record<string, ParsedDependency> = {};
 
   for (const line of lineReader) {
     if (line === '') {
@@ -94,11 +95,11 @@ function processYarnV1(
       for (const pkgKeyRaw of pkgKeys) {
         const pkgKey = pkgKeyRaw.replace(quotePattern, '');
         if (!currentPackage) {
-          let pkg = packageMap[pkgKey];
+          let pkg = packageMap[pkgKey] ?? placeholders[pkgKey];
           if (!pkg) {
             pkg = createDependency(pkgKey);
-            packageMap[pkgKey] = pkg;
           }
+          packageMap[pkgKey] = pkg;
           currentPackage = pkg;
         } else {
           packageMap[pkgKey] = currentPackage;
@@ -135,10 +136,10 @@ function processYarnV1(
         .slice(separatorIndex + 1)
         .replace(quotePattern, '');
       const depPkgKey = `${depName}@${depSemver}`;
-      let depPkg = packageMap[depPkgKey];
+      let depPkg = packageMap[depPkgKey] ?? placeholders[depPkgKey];
       if (!depPkg) {
         depPkg = createDependency(depPkgKey);
-        packageMap[depPkgKey] = depPkg;
+        placeholders[depPkgKey] = depPkg;
       }
       currentPackage[currentDepType].push(depPkg);
     }
@@ -151,14 +152,15 @@ function processYarn(
 ): void {
   const pairReader = createYamlPairReader(input);
   const optionalDependencies: Array<[string, string]> = [];
+  const placeholders: Record<string, ParsedDependency> = {};
 
   for (const pair of pairReader) {
     if (pair.path.length == 0 && !pair.value && pair.key.includes('@npm:')) {
       const pkgKeys = pair.key.split(', ');
       let pkg: ParsedDependency | undefined;
       for (const pkgKey of pkgKeys) {
-        if (packageMap[pkgKey]) {
-          pkg = packageMap[pkgKey];
+        pkg = packageMap[pkgKey] ?? placeholders[pkgKey];
+        if (pkg) {
           break;
         }
       }
@@ -186,10 +188,10 @@ function processYarn(
       const depSemver = pair.value;
       const pkg = packageMap[pkgKey];
       const depPkgKey = `${depName}@${depSemver}`;
-      let depPkg = packageMap[depPkgKey];
+      let depPkg = packageMap[depPkgKey] ?? placeholders[depPkgKey];
       if (!depPkg) {
         depPkg = createDependency(depPkgKey);
-        packageMap[depPkgKey] = depPkg;
+        placeholders[depPkgKey] = depPkg;
       }
       if (pkg) {
         // oxlint-disable-next-line no-unsafe-type-assertion
