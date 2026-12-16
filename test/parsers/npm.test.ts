@@ -80,4 +80,23 @@ describe('npm parser', () => {
     const parsed = await parse(input, 'npm');
     expect(parsed).toMatchSnapshot();
   });
+
+  test('resolves aliased dependencies', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'package-lock-alias.json'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'npm');
+    const rootDeps = parsed.root.dependencies.map(
+      (d) => `${d.name}@${d.version}`
+    );
+    expect(rootDeps).toEqual(['tinyglobby@0.2.17', 'tinyexec@1.4.0']);
+    const tinyglobby = parsed.root.dependencies.find(
+      (d) => d.name === 'tinyglobby'
+    )!;
+    expect(tinyglobby.dependencies.map((d) => d.name)).toEqual([
+      'fdir',
+      'picomatch'
+    ]);
+  });
 });

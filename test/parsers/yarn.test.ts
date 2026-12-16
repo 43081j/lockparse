@@ -109,6 +109,50 @@ __metadata:
     expect(parsed).toMatchSnapshot();
   });
 
+  test('resolves aliased dependencies', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'yarn-alias.lock'),
+      'utf-8'
+    );
+    const packageJson = {
+      dependencies: {foo: 'npm:tinyexec@1.4.0', bar: 'npm:tinyglobby@0.2.17'}
+    };
+    const parsed = await parse(input, 'yarn', packageJson);
+    const rootDeps = parsed.root.dependencies.map(
+      (d) => `${d.name}@${d.version}`
+    );
+    expect(rootDeps).toEqual(['tinyexec@1.4.0', 'tinyglobby@0.2.17']);
+    const tinyglobby = parsed.root.dependencies.find(
+      (d) => d.name === 'tinyglobby'
+    )!;
+    expect(tinyglobby.dependencies.map((d) => d.name)).toEqual([
+      'fdir',
+      'picomatch'
+    ]);
+  });
+
+  test('resolves aliased dependencies in yarn v1', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'yarn-v1-alias.lock'),
+      'utf-8'
+    );
+    const packageJson = {
+      dependencies: {foo: 'npm:tinyexec@1.4.0', bar: 'npm:tinyglobby@0.2.17'}
+    };
+    const parsed = await parse(input, 'yarn', packageJson);
+    const rootDeps = parsed.root.dependencies.map(
+      (d) => `${d.name}@${d.version}`
+    );
+    expect(rootDeps).toEqual(['tinyexec@1.4.0', 'tinyglobby@0.2.17']);
+    const tinyglobby = parsed.root.dependencies.find(
+      (d) => d.name === 'tinyglobby'
+    )!;
+    expect(tinyglobby.dependencies.map((d) => d.name)).toEqual([
+      'fdir',
+      'picomatch'
+    ]);
+  });
+
   test('omits unresolved package references from the flat package list', async () => {
     const input = `
 "some-package@npm:^1.0.0":
@@ -131,7 +175,7 @@ __metadata:
 
     expect(packageVersions).toEqual([
       {name: 'some-package', version: '1.2.3'},
-      {name: 'replaced-package', version: '1.0.44'}
+      {name: '@nolyfill/replaced-package', version: '1.0.44'}
     ]);
   });
 });

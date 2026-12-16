@@ -83,7 +83,7 @@ function processPackages(
     const versionIndex = versionKey.indexOf('@', 1);
     const version = versionKey.slice(versionIndex + 1);
     const name = versionKey.slice(0, versionIndex);
-    const pkg: ParsedDependency = {
+    packageMap[pkgKey] = {
       name,
       version,
       dependencies: [],
@@ -91,7 +91,6 @@ function processPackages(
       peerDependencies: [],
       optionalDependencies: []
     };
-    packageMap[pkgKey] = pkg;
   }
 
   for (const [pkgKey, pkgInfo] of Object.entries(input)) {

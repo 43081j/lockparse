@@ -76,7 +76,7 @@ function processPackages(
     }
     const modulesIndex = pkgKey.lastIndexOf('node_modules/');
     let name = pkg.name;
-    if (modulesIndex !== -1) {
+    if (!name && modulesIndex !== -1) {
       name = pkgKey.slice(modulesIndex + 'node_modules/'.length);
     }
     packageMap[pkgKey] = {
