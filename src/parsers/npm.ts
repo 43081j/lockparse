@@ -80,6 +80,7 @@ function processPackages(
   const packageMap: Record<string, ParsedDependency> = {};
   const linkNames: Record<string, string> = {};
   const linkKeys: Record<string, string[]> = {};
+  const fileDepNames = new Set<string>();
   const inputEntries = Object.entries(input);
 
   for (const [pkgKey, pkg] of inputEntries) {
@@ -88,6 +89,14 @@ function processPackages(
         pkgKey.lastIndexOf('node_modules/') + 'node_modules/'.length
       );
       (linkKeys[pkg.resolved] ??= []).push(pkgKey);
+      continue;
+    }
+    for (const depType of dependencyTypes) {
+      for (const [depName, spec] of Object.entries(pkg[depType] ?? {})) {
+        if (spec.startsWith('file:')) {
+          fileDepNames.add(depName);
+        }
+      }
     }
   }
 
@@ -131,7 +140,7 @@ function processPackages(
     if (pkgKey === '') {
       continue;
     }
-    if (isWorkspaceKey(pkgKey)) {
+    if (isWorkspaceKey(pkgKey) && !fileDepNames.has(linkNames[pkgKey])) {
       workspaces.push(packageMap[pkgKey]);
     } else {
       packages.push(packageMap[pkgKey]);

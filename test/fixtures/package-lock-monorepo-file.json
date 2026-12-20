@@ -1,0 +1,43 @@
+{
+  "name": "mono-root",
+  "version": "0.0.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "mono-root",
+      "version": "0.0.0",
+      "workspaces": ["packages/*"],
+      "dependencies": {
+        "local-dir": "file:./local-dir"
+      }
+    },
+    "local-dir": {
+      "version": "1.0.0"
+    },
+    "node_modules/local-dir": {
+      "resolved": "local-dir",
+      "link": true
+    },
+    "node_modules/pkg-a": {
+      "resolved": "packages/pkg-a",
+      "link": true
+    },
+    "node_modules/pkg-b": {
+      "resolved": "packages/pkg-b",
+      "link": true
+    },
+    "packages/pkg-a": {
+      "version": "1.0.0",
+      "dependencies": {
+        "pkg-b": "*"
+      }
+    },
+    "packages/pkg-b": {
+      "version": "1.0.0",
+      "dependencies": {
+        "local-dir": "file:../../local-dir"
+      }
+    }
+  }
+}

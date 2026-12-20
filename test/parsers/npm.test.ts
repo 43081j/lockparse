@@ -118,4 +118,17 @@ describe('npm parser', () => {
       []
     );
   });
+
+  test('treats file: dependencies as packages, not workspaces', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'package-lock-monorepo-file.json'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'npm');
+    expect(parsed.workspaces.map((w) => w.name)).toEqual(['pkg-a', 'pkg-b']);
+    expect(parsed.packages.map((p) => p.name)).toEqual(['local-dir']);
+    const [localDir] = parsed.packages;
+    expect(parsed.root.dependencies).toEqual([localDir]);
+    expect(parsed.workspaces[1].dependencies[0]).toBe(localDir);
+  });
 });
