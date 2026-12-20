@@ -122,4 +122,20 @@ packages:
     expect(pkgA.dependencies).toEqual([]);
     expect(pkgB.dependencies[0]).toBe(localDir);
   });
+
+  test('names workspaces linked via a semver specifier', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'pnpm-lock-monorepo-semver.yaml'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'pnpm');
+    const [pkgA, pkgB] = parsed.workspaces;
+    expect(parsed.workspaces.map((w) => w.name)).toEqual([
+      'packages/pkg-a',
+      'pkg-b'
+    ]);
+    expect(parsed.root.dependencies).toEqual([pkgB]);
+    expect(pkgA.dependencies).toEqual([pkgB]);
+    expect(parsed.packages).toEqual([]);
+  });
 });

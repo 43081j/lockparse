@@ -93,7 +93,10 @@ export async function parsePnpm(input: string): Promise<ParsedLockFile> {
     const workspaceName = getWorkspaceName(specifiers[depKey], packageName);
     if (workspaceName) {
       pkg.name = workspaceName;
-    } else if (!importerPaths.has(linkPath)) {
+    } else if (
+      !importerPaths.has(linkPath) ||
+      !specifiers[depKey]?.includes(':')
+    ) {
       pkg.name = packageName;
     }
   }
