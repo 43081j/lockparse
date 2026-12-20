@@ -178,4 +178,23 @@ __metadata:
       {name: '@nolyfill/replaced-package', version: '1.0.44'}
     ]);
   });
+
+  test('collects workspaces separately from packages', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'yarn-monorepo.lock'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'yarn');
+    const [pkgA, pkgB] = parsed.workspaces;
+    expect(parsed.workspaces.map((w) => w.name)).toEqual(['pkg-a', 'pkg-b']);
+    expect(pkgA.dependencies.map((d) => d.name)).toEqual([
+      'pkg-b',
+      'tinyglobby'
+    ]);
+    expect(pkgA.dependencies[0]).toBe(pkgB);
+    expect(pkgB.dependencies.map((d) => d.name)).toEqual(['picocolors']);
+    expect(parsed.packages.filter((p) => p.name.startsWith('pkg-'))).toEqual(
+      []
+    );
+  });
 });

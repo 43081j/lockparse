@@ -11,7 +11,7 @@ export function* createLineReader(input: string) {
 }
 
 const yamlPairPattern =
-  /^(?<indent> *)(['"](?<quotedKey>[^"']+)["']|(?<key>[^:]+)):( (["'](?<quotedValue>[^"']+)["']|(?<value>.+)))?$/;
+  /^(?<indent> *)(['"](?<quotedKey>[^"']+)["']|(?<key>.+?)):( (["'](?<quotedValue>[^"']+)["']|(?<value>.+)))?$/;
 const spacePattern = /^(?<spaces> *)[^ ]/;
 
 export interface YamlPair {

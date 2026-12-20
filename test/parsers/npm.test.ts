@@ -99,4 +99,36 @@ describe('npm parser', () => {
       'picomatch'
     ]);
   });
+
+  test('collects workspaces separately from packages', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'package-lock-monorepo.json'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'npm');
+    const [pkgA, pkgB] = parsed.workspaces;
+    expect(parsed.workspaces.map((w) => w.name)).toEqual(['pkg-a', 'pkg-b']);
+    expect(pkgA.dependencies.map((d) => d.name)).toEqual([
+      'pkg-b',
+      'tinyglobby'
+    ]);
+    expect(pkgA.dependencies[0]).toBe(pkgB);
+    expect(pkgB.dependencies.map((d) => d.name)).toEqual(['picocolors']);
+    expect(parsed.packages.filter((p) => p.name.startsWith('pkg-'))).toEqual(
+      []
+    );
+  });
+
+  test('treats file: dependencies as packages, not workspaces', async () => {
+    const input = await readFile(
+      path.join(fixtureDir, 'package-lock-monorepo-file.json'),
+      'utf-8'
+    );
+    const parsed = await parse(input, 'npm');
+    expect(parsed.workspaces.map((w) => w.name)).toEqual(['pkg-a', 'pkg-b']);
+    expect(parsed.packages.map((p) => p.name)).toEqual(['local-dir']);
+    const [localDir] = parsed.packages;
+    expect(parsed.root.dependencies).toEqual([localDir]);
+    expect(parsed.workspaces[1].dependencies[0]).toBe(localDir);
+  });
 });

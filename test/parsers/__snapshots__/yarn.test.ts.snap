@@ -38,6 +38,7 @@ exports[`yarn parser > handles optional dependencies 1`] = `
     "version": "",
   },
   "type": "yarn",
+  "workspaces": [],
 }
 `;
 
@@ -79,6 +80,7 @@ exports[`yarn parser > handles optional dependencies seen before dependency 1`] 
     "version": "",
   },
   "type": "yarn",
+  "workspaces": [],
 }
 `;
 
@@ -120,6 +122,7 @@ exports[`yarn parser > parse simple yarn lock file 1`] = `
     "version": "",
   },
   "type": "yarn",
+  "workspaces": [],
 }
 `;
 
@@ -577,6 +580,7 @@ exports[`yarn parser > parses a complex yarn lock file 1`] = `
     "version": "",
   },
   "type": "yarn",
+  "workspaces": [],
 }
 `;
 
@@ -1034,6 +1038,7 @@ exports[`yarn parser > parses a complex yarn v1 lock file 1`] = `
     "version": "",
   },
   "type": "yarn",
+  "workspaces": [],
 }
 `;
 
@@ -1093,5 +1098,6 @@ exports[`yarn parser > populates root from package.json 1`] = `
     "version": "1.0.0",
   },
   "type": "yarn",
+  "workspaces": [],
 }
 `;

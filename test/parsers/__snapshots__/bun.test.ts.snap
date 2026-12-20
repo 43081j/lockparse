@@ -5261,6 +5261,7 @@ exports[`bun parser > parse simple bun lock file 1`] = `
     "version": "",
   },
   "type": "bun",
+  "workspaces": [],
 }
 `;
 
@@ -9184,22 +9185,6 @@ exports[`bun parser > parses a monorepo bun lock file 1`] = `
     {
       "dependencies": [],
       "devDependencies": [],
-      "name": "pkg-a",
-      "optionalDependencies": [],
-      "peerDependencies": [],
-      "version": "workspace:packages/pkg-a",
-    },
-    {
-      "dependencies": [],
-      "devDependencies": [],
-      "name": "pkg-b",
-      "optionalDependencies": [],
-      "peerDependencies": [],
-      "version": "workspace:packages/pkg-b",
-    },
-    {
-      "dependencies": [],
-      "devDependencies": [],
       "name": "prelude-ls",
       "optionalDependencies": [],
       "peerDependencies": [],
@@ -10541,5 +10526,32 @@ exports[`bun parser > parses a monorepo bun lock file 1`] = `
     "version": "",
   },
   "type": "bun",
+  "workspaces": [
+    {
+      "dependencies": [
+        {
+          "dependencies": [],
+          "devDependencies": [],
+          "name": "pkg-b",
+          "optionalDependencies": [],
+          "peerDependencies": [],
+          "version": "1.0.0",
+        },
+      ],
+      "devDependencies": [],
+      "name": "pkg-a",
+      "optionalDependencies": [],
+      "peerDependencies": [],
+      "version": "1.0.0",
+    },
+    {
+      "dependencies": [],
+      "devDependencies": [],
+      "name": "pkg-b",
+      "optionalDependencies": [],
+      "peerDependencies": [],
+      "version": "1.0.0",
+    },
+  ],
 }
 `;

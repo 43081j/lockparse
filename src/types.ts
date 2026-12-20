@@ -28,6 +28,8 @@ export interface ParsedLockFile {
   packages: ParsedDependency[];
 
   root: ParsedDependency;
+
+  workspaces: ParsedDependency[];
 }
 
 export interface PackageJsonLike {

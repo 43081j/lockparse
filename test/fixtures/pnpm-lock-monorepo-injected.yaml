@@ -1,0 +1,41 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+  .:
+    dependencies:
+      local-dir:
+        specifier: file:./local-dir
+        version: file:local-dir
+
+  packages/pkg-a:
+    dependencies:
+      pkg-b:
+        specifier: workspace:*
+        version: file:packages/pkg-b
+    dependenciesMeta:
+      pkg-b:
+        injected: true
+
+  packages/pkg-b:
+    dependencies:
+      local-dir:
+        specifier: file:../../local-dir
+        version: file:local-dir
+
+packages:
+  local-dir@file:local-dir:
+    resolution: {directory: local-dir, type: directory}
+
+  pkg-b@file:packages/pkg-b:
+    resolution: {directory: packages/pkg-b, type: directory}
+
+snapshots:
+  local-dir@file:local-dir: {}
+
+  pkg-b@file:packages/pkg-b:
+    dependencies:
+      local-dir: file:local-dir

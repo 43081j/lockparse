@@ -30,6 +30,7 @@ exports[`pnpm parser > parse simple pnpm lock file 1`] = `
     "version": "",
   },
   "type": "pnpm",
+  "workspaces": [],
 }
 `;
 
@@ -722,5 +723,6 @@ exports[`pnpm parser > parses a complex pnpm lock file 1`] = `
     "version": "",
   },
   "type": "pnpm",
+  "workspaces": [],
 }
 `;
